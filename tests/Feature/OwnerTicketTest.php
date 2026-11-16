@@ -126,6 +126,46 @@ class OwnerTicketTest extends TestCase
         $this->assertDatabaseCount('ticket_replies', 1);
     }
 
+    #[DataProvider('terminalTicketStatuses')]
+    public function test_terminal_ticket_statuses_disable_and_reject_owner_replies(string $statusName): void
+    {
+        Storage::fake('local');
+        Event::fake([NewTicketReply::class]);
+        $owner = UnitOwner::factory()->create();
+        $ticket = $this->ticket($owner);
+        $status = $this->record(TicketStatus::class, ['name' => $statusName]);
+        $ticket->update(['ticket_status_id' => $status->id]);
+        $this->signIn($owner);
+
+        $this->get('/tickets/'.$ticket->id)->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('data.ticket.status', $statusName)
+            ->where('data.ticket.can_reply', false));
+        $this->getJson('/tickets/'.$ticket->id.'/replies?after_id=0')->assertOk()
+            ->assertJsonPath('ticket.can_reply', false);
+        $this->from('/tickets/'.$ticket->id)->post('/tickets/'.$ticket->id.'/replies', ['content' => 'Please reopen'])
+            ->assertRedirect('/tickets/'.$ticket->id)->assertSessionHasErrors('content');
+        $this->withHeader('Accept', 'application/json')->post('/tickets/'.$ticket->id.'/replies', [
+            'content' => 'Please reopen', 'files' => [UploadedFile::fake()->create('attachment.pdf', 20, 'application/pdf')],
+        ])->assertUnprocessable()->assertJsonValidationErrors('content');
+
+        $this->assertDatabaseCount('ticket_replies', 0);
+        $this->assertDatabaseCount('uploads', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        Event::assertNotDispatched(NewTicketReply::class);
+    }
+
+    public static function terminalTicketStatuses(): array
+    {
+        return [
+            'resolved' => ['Resolved'],
+            'resolve' => ['Resolve'],
+            'closed' => ['Closed'],
+            'cancelled' => ['Cancelled'],
+            'resolved with whitespace' => [' resolved '],
+            'closed with mixed casing and whitespace' => [' cLoSeD '],
+        ];
+    }
+
     public function test_ticket_create_reports_missing_management_configuration(): void
     {
         $owner = UnitOwner::factory()->create();

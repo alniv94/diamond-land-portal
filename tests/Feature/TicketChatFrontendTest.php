@@ -121,6 +121,27 @@ class TicketChatFrontendTest extends TestCase
         JS);
     }
 
+    public function test_terminal_status_updates_replace_the_composer_with_a_read_only_notice(): void
+    {
+        $this->runScript(<<<'JS'
+        for (const status of ['Resolved', 'Closed']) {
+          const chat = createThread()
+          assert.ok(find(chat.render(), node => node.type === 'form'))
+          chat.batches.push({ticket: {id: 7, status, can_reply: false}, replies: [], has_more: false})
+
+          chat.refresh()
+          await flush()
+
+          const tree = chat.render()
+          assert.equal(find(tree, node => node.type === 'form'), undefined)
+          assert.ok(text(tree).includes('This request no longer accepts replies'))
+          assert.ok(text(tree).includes('Original message'))
+          assert.equal(chat.form.data.content, 'Unsent draft')
+          assert.equal(chat.sent.length, 0)
+        }
+        JS);
+    }
+
     private function runScript(string $assertions): void
     {
         $harness = <<<'JS'

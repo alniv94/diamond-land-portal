@@ -134,7 +134,7 @@ export default function TicketThread({ data: d }: { data: ThreadData }) {
 
     async function sendReply(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!form.data.content.trim() || form.processing) return;
+        if (!t.can_reply || !form.data.content.trim() || form.processing) return;
         setEmojiOpen(false);
         form.clearErrors();
         setIsSending(true);
@@ -314,7 +314,7 @@ export default function TicketThread({ data: d }: { data: ThreadData }) {
                     <div className="chat-compose-help" id="chat-compose-help"><span>Enter to send <span aria-hidden="true">·</span> Shift + Enter for a new line</span><span>JPG, PNG, PDF · 5 files, 10 MB each</span></div>
                     {form.recentlySuccessful && <p className="chat-send-status" role="status">Message sent.</p>}
                     {form.progress && <p className="chat-upload-progress" role="status">Uploading attachments… {form.progress.percentage}%</p>}
-                </form> : <div className="chat-closed"><LockKeyhole size={20} /><div><strong>This request is closed</strong><p>You can still read this conversation. <Link href="/tickets/create">Start a new request</Link> for more help.</p></div></div>}
+                </form> : <div className="chat-closed"><LockKeyhole size={20} /><div><strong>This request no longer accepts replies</strong><p>You can still read this conversation. <Link href="/tickets/create">Start a new request</Link> for more help.</p></div></div>}
             </section>
 
             <aside className="chat-details" id="chat-request-details" hidden={!detailsOpen} aria-label="Request details" onKeyDown={event => { if (event.key === 'Escape') closeDetails(); }}>

@@ -64,7 +64,7 @@ class PortalTicketService
             return DB::transaction(function () use ($owner, $ticket, $content, $files, &$uploads): TicketReply {
                 $locked = Ticket::query()->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
                 if ($locked->isClosed()) {
-                    throw ValidationException::withMessages(['content' => 'This ticket is closed and cannot receive replies.']);
+                    throw ValidationException::withMessages(['content' => 'This ticket no longer accepts replies.']);
                 }
                 $reply = $locked->replies()->create(['content' => $content, 'is_internal' => false, 'author_type' => UnitOwner::class, 'author_id' => $owner->id]);
                 $uploads = $this->files->store($reply, $files);

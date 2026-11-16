@@ -63,6 +63,6 @@ class Ticket extends Model implements \OwenIt\Auditing\Contracts\Auditable
 
     public function isClosed(): bool
     {
-        return $this->closed_at !== null || in_array(mb_strtolower($this->ticketStatus?->name ?? ''), ['closed', 'cancelled'], true);
+        return $this->closed_at !== null || in_array(mb_strtolower(trim($this->ticketStatus?->name ?? '')), ['resolve', 'resolved', 'closed', 'cancelled'], true);
     }
 }
