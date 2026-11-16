@@ -7,6 +7,7 @@ use App\Models\PortalPasswordReset;
 use App\Models\UnitOwner;
 use App\Notifications\OwnerRecoveryNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +47,11 @@ class OwnerAccountService
             if (! $record || $record->used_at !== null || $record->expires_at->isPast() || ! $owner?->isActive()) {
                 throw ValidationException::withMessages(['token' => 'This link has expired or has already been used. Request a new link from management.']);
             }
+            if ($owner->password && Hash::check($password, $owner->password)) {
+                throw ValidationException::withMessages(['password' => 'Choose a new password that is different from your current password.']);
+            }
             $owner->update(['password' => $password]);
+            $owner->recordPasswordChange();
             $record->update(['used_at' => now()]);
             PortalPasswordReset::query()->where('unit_owner_id', $ownerId)->whereNull('used_at')->update(['used_at' => now()]);
             PortalInvitation::query()->where('unit_owner_id', $ownerId)->whereNull('used_at')->update(['used_at' => now()]);

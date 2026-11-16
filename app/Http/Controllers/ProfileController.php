@@ -33,11 +33,16 @@ class ProfileController extends Controller
     {
         DB::transaction(function () use ($request): void {
             $request->user()->update(['password' => $request->validated('password')]);
+            $request->user()->recordPasswordChange();
             PortalInvitation::query()->where('unit_owner_id', $request->user()->id)->whereNull('used_at')->update(['used_at' => now()]);
             PortalPasswordReset::query()->where('unit_owner_id', $request->user()->id)->whereNull('used_at')->update(['used_at' => now()]);
         });
         $request->session()->put('owner.password_hash', $request->user()->password);
         $request->session()->regenerate();
+
+        if ($request->routeIs('password.change.update')) {
+            return redirect()->intended(route('dashboard'))->with('status', 'Your password has been updated.');
+        }
 
         return back()->with('status', 'Password updated. Other owner sessions will be signed out.');
     }

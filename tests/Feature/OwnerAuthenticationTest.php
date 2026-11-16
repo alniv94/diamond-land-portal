@@ -26,11 +26,13 @@ class OwnerAuthenticationTest extends TestCase
         $this->postJson('/reset-password/'.$token, $payload)->assertTooManyRequests();
     }
 
-    public function test_active_owner_can_sign_in_and_must_accept_privacy_before_data_access(): void
+    public function test_active_owner_must_change_password_and_accept_privacy_before_data_access(): void
     {
         $owner = UnitOwner::factory()->create();
-        $this->post('/login', ['email' => $owner->email, 'password' => 'OwnerPass123'])->assertRedirect('/');
+        $this->post('/login', ['email' => $owner->email, 'password' => 'OwnerPass123'])->assertRedirect('/change-password');
         $this->assertAuthenticatedAs($owner, 'owner');
+        $this->get('/billings')->assertRedirect('/change-password');
+        $this->put('/change-password', ['current_password' => 'OwnerPass123', 'password' => 'NewOwner123', 'password_confirmation' => 'NewOwner123'])->assertRedirect('/');
         $this->get('/billings')->assertRedirect('/privacy');
         $this->post('/privacy', [])->assertSessionHasErrors('accepted');
         $this->post('/privacy', ['accepted' => true])->assertRedirect('/');
@@ -46,7 +48,7 @@ class OwnerAuthenticationTest extends TestCase
         $second = UnitOwner::factory()->create(['email' => 'shared@example.com']);
         $this->post('/login', ['email' => $first->email, 'password' => 'OwnerPass123'])->assertSessionHasErrors('email');
         $this->assertGuest('owner');
-        $this->post('/login', ['email' => $first->email, 'password' => 'OwnerPass123', 'owner_reference' => $second->id])->assertRedirect('/');
+        $this->post('/login', ['email' => $first->email, 'password' => 'OwnerPass123', 'owner_reference' => $second->id])->assertRedirect('/change-password');
         $this->assertAuthenticatedAs($second, 'owner');
     }
 
@@ -97,6 +99,8 @@ class OwnerAuthenticationTest extends TestCase
         $this->get($notification->url)->assertForbidden();
         $this->travel(49)->hours();
         $this->get($notification->url)->assertForbidden();
+        $this->assertFalse($owner->fresh()->requiresPasswordChange());
+        $this->post('/login', ['email' => $owner->email, 'password' => 'NewOwner123'])->assertRedirect('/');
     }
 
     public function test_password_recovery_is_generic_and_reset_token_can_only_be_used_once(): void
@@ -109,9 +113,14 @@ class OwnerAuthenticationTest extends TestCase
         Notification::assertSentTo($owner, OwnerRecoveryNotification::class);
         $url = Notification::sent($owner, OwnerRecoveryNotification::class)->first()->url;
         $token = basename(parse_url($url, PHP_URL_PATH));
+        $this->post($url, ['token' => $token, 'owner_reference' => $owner->id, 'password' => 'OwnerPass123', 'password_confirmation' => 'OwnerPass123'])->assertSessionHasErrors('password');
+        $this->assertTrue($owner->fresh()->requiresPasswordChange());
+        $this->assertDatabaseHas('unit_owner_portal_password_resets', ['unit_owner_id' => $owner->id, 'used_at' => null]);
         $payload = ['token' => $token, 'owner_reference' => $owner->id, 'password' => 'ResetOwner123', 'password_confirmation' => 'ResetOwner123'];
         $this->post($url, $payload)->assertRedirect('/login');
         $this->post($url, $payload)->assertSessionHasErrors('token');
+        $this->assertFalse($owner->fresh()->requiresPasswordChange());
+        $this->post('/login', ['email' => $owner->email, 'password' => 'ResetOwner123'])->assertRedirect('/');
     }
 
     public function test_old_password_hash_sessions_are_revoked_without_affecting_admin_sessions(): void

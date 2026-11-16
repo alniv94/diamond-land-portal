@@ -48,8 +48,11 @@ abstract class TestCase extends BaseTestCase
         $this->artisan('migrate', ['--path' => 'database/migrations/portal', '--force' => true])->assertSuccessful();
     }
 
-    protected function signIn(UnitOwner $owner, bool $privacy = true): static
+    protected function signIn(UnitOwner $owner, bool $privacy = true, bool $passwordChanged = true): static
     {
+        if ($passwordChanged) {
+            $owner->recordPasswordChange();
+        }
         if ($privacy) {
             DataPrivacyAcceptance::create(['unit_owner_id' => $owner->id, 'agreement_version' => '1.0', 'accepted_at' => now(), 'session_identifier' => str_repeat('a', 64)]);
         }

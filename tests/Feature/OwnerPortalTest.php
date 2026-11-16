@@ -38,6 +38,7 @@ class OwnerPortalTest extends TestCase
         $this->putJson('/profile/password', ['current_password' => 'wrong', 'password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])->assertUnprocessable()->assertJsonValidationErrors('current_password');
         $this->put('/profile/password', ['current_password' => 'OwnerPass123', 'password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])->assertRedirect();
         $this->assertTrue(Hash::check('NewPassword123', $owner->fresh()->password));
+        $this->assertFalse($owner->fresh()->requiresPasswordChange());
         $this->get('/profile')->assertOk();
     }
 

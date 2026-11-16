@@ -15,6 +15,6 @@ class ChangePasswordRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['current_password' => ['required', 'current_password:owner'], 'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()]];
+        return ['current_password' => ['required', 'string', 'current_password:owner'], 'password' => ['required', 'string', 'confirmed', 'different:current_password', Password::min(8)->mixedCase()->numbers()]];
     }
 }

@@ -32,13 +32,26 @@ class AuthController extends Controller
         $valid = $owner && $owner->isActive() && $owner->password && Hash::check($request->validated('password'), $owner->password);
         PortalLogin::create(['unit_owner_id' => $valid ? $owner->id : null, 'email' => mb_strtolower($request->validated('email')), 'successful' => (bool) $valid, 'ip_address' => $request->ip(), 'user_agent' => $request->userAgent()]);
         if (! $valid) {
-            throw ValidationException::withMessages(['email' => 'Unable to sign in with those details. Check your owner reference or contact management.']);
+            throw ValidationException::withMessages(['email' => 'Unable to sign in with those details. Check your email and password or contact management.']);
         }
         Auth::guard('owner')->login($owner);
         $request->session()->regenerate();
         $request->session()->put(['owner.started_at' => now()->timestamp, 'owner.last_active' => now()->timestamp, 'owner.password_hash' => $owner->password]);
 
+        if ($owner->requiresPasswordChange()) {
+            return redirect()->route('password.change');
+        }
+
         return redirect()->intended(route('dashboard'));
+    }
+
+    public function changePasswordPage(Request $request): Response|RedirectResponse
+    {
+        if (! $request->user('owner')->requiresPasswordChange()) {
+            return redirect()->route('dashboard');
+        }
+
+        return Inertia::render('auth', ['mode' => 'change-password']);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -62,7 +75,7 @@ class AuthController extends Controller
             $accounts->issue($owner);
         }
 
-        return back()->with('status', 'If the account details match, a password reset link will be emailed. Contact management if you need your owner reference.');
+        return back()->with('status', 'If the account details match, a password reset link will be emailed. Contact management if you need help accessing your account.');
     }
 
     public function resetPage(Request $request, string $token): Response

@@ -61,6 +61,22 @@ class UnitOwner extends Authenticatable implements \OwenIt\Auditing\Contracts\Au
         return $this->morphMany(Upload::class, 'uploadable');
     }
 
+    public function requiresPasswordChange(): bool
+    {
+        return ! PortalPasswordChange::query()
+            ->where('unit_owner_id', $this->id)
+            ->where('password_fingerprint', hash('sha256', (string) $this->password))
+            ->exists();
+    }
+
+    public function recordPasswordChange(): void
+    {
+        PortalPasswordChange::updateOrCreate(['unit_owner_id' => $this->id], [
+            'password_fingerprint' => hash('sha256', (string) $this->password),
+            'changed_at' => now(),
+        ]);
+    }
+
     public function isActive(): bool
     {
         return strcasecmp((string) $this->status, 'Active') === 0 && $this->system_key !== 'UNSOLD_SHARED_OWNER';

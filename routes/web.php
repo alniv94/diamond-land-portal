@@ -25,6 +25,10 @@ Route::middleware('guest:owner')->group(function (): void {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:owner')->name('logout');
 Route::middleware('auth:owner')->group(function (): void {
+    Route::get('/change-password', [AuthController::class, 'changePasswordPage'])->name('password.change');
+    Route::put('/change-password', [ProfileController::class, 'password'])->name('password.change.update');
+});
+Route::middleware(['auth:owner', 'password.changed'])->group(function (): void {
     Route::get('/privacy', [AuthController::class, 'privacy'])->name('privacy');
     Route::post('/privacy', [AuthController::class, 'acceptPrivacy'])->name('privacy.accept');
     Route::middleware('privacy')->group(function (): void {
