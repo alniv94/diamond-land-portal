@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>
+body{font-family:DejaVu Sans,sans-serif;font-size:11px;color:#243D30}h1{color:#006636;font-size:24px}header{border-bottom:3px solid #D9C66B;padding-bottom:12px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd}.amount{text-align:right}footer{font-size:9px;color:#666}
+</style></head><body><header><h1>DIAMOND LAND</h1>Unit Owner Portal · Statement of Account</header>
+<h2>{{ $statement['unit']['name'] }}</h2><p>{{ $owner }}<br>Period: {{ $statement['from'] }} to {{ $statement['to'] }}<br>As of {{ $statement['as_of'] }}</p>
+<table><tbody>@foreach(['opening_balance'=>'Opening outstanding','charges'=>'Charges','payments'=>'Applied payments','adjustments'=>'Adjustments','closing_balance'=>'Closing outstanding'] as $key=>$label)<tr><td>{{ $label }}</td><td class="amount">PHP {{ number_format((float)$statement[$key],2) }}</td></tr>@endforeach</tbody></table>
+<table><thead><tr><th>Billing ID</th><th>Period</th><th>Total</th><th>Paid</th><th>Balance</th></tr></thead><tbody>@foreach($statement['billings'] as $billing)<tr><td>{{ $billing['id'] }}</td><td>{{ $billing['period'] }}</td><td>{{ number_format((float)$billing['total_amount'],2) }}</td><td>{{ number_format((float)$billing['paid_amount'],2) }}</td><td>{{ number_format((float)$billing['balance_amount'],2) }}</td></tr>@endforeach</tbody></table>
+@if(!$statement['reconciled'])<p>These records need reconciliation. Contact management before relying on this statement.</p>@endif
+<footer>This is a snapshot of current account balances, including current payments and adjustments attributed to these bills. It is not a historical cash-date ledger. Contact management for an official historical statement.</footer></body></html>

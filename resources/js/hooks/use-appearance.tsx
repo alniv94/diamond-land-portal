@@ -1,0 +1,2 @@
+import { useState } from 'react';
+export function useAppearance() { const [appearance, setAppearance] = useState<'light'|'dark'>(() => localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'); return { appearance, resolvedAppearance: appearance, updateAppearance: (value: 'light'|'dark') => { localStorage.setItem('theme', value); document.documentElement.classList.toggle('dark', value === 'dark'); setAppearance(value); } }; }
